@@ -18,7 +18,11 @@ export async function fetchImap(days: number): Promise<InboundEmail[]> {
   const emails: InboundEmail[] = []
   try {
     const since = new Date(Date.now() - days * 86400000)
-    const uids = await client.search({ since })
+    // Search must return UIDs: the fetch below asks for UIDs. A plain
+    // SEARCH returns sequence numbers, which drift from UIDs whenever
+    // messages are deleted (Gmail All Mail), so fetching them as UIDs
+    // silently reads unrelated, often very old, messages.
+    const uids = await client.search({ since }, { uid: true })
     const list = Array.isArray(uids) ? uids.slice(-500) : []
     if (!list.length) return emails
     for await (const msg of client.fetch(list, { source: true, uid: true }, { uid: true })) {
