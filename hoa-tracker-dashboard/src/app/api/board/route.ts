@@ -146,6 +146,16 @@ export async function GET(request: NextRequest) {
       if (error) return NextResponse.json({ error: error.message }, { status: 404 })
       return NextResponse.json(data)
     }
+    if (q === 'property-key-fobs') {
+      const { data, error } = await supabase
+        .from('property_key_fobs')
+        .select('fob_number, kind, position, notes, register_name')
+        .eq('property_id', params.get('id') || '')
+        .order('kind', { ascending: true })
+        .order('position', { ascending: true })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json(data || [])
+    }
     if (q === 'property-by-parcel') {
       const { data, error } = await supabase.from('properties').select('*').eq('parcel_code', params.get('id') || '').single()
       if (error) return NextResponse.json({ error: error.message }, { status: 404 })

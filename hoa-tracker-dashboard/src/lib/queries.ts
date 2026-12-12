@@ -279,6 +279,23 @@ export async function getPropertyByParcelCode(parcelCode: string): Promise<Prope
   }
 }
 
+export interface PropertyKeyFob {
+  fob_number: string
+  kind: 'issued' | 'replacement' | 'master'
+  position: number | null
+  notes: string | null
+  register_name: string | null
+}
+
+export async function getPropertyKeyFobs(propertyId: string): Promise<PropertyKeyFob[]> {
+  try {
+    return await boardGet<PropertyKeyFob[]>('property-key-fobs', { id: propertyId })
+  } catch (error) {
+    console.error('getPropertyKeyFobs:', error)
+    return []
+  }
+}
+
 export async function getPropertyWorkItems(propertyId: string): Promise<WorkItem[]> {
   try {
     return await boardGet<WorkItem[]>('property-work-items', { id: propertyId })

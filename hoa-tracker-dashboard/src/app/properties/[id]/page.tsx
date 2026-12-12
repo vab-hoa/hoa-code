@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import React, { useEffect, useMemo, useState } from 'react'
-import { getProperty, getPropertyWorkItems, getPropertySourceDocuments } from '@/lib/queries'
+import { getProperty, getPropertyKeyFobs, getPropertyWorkItems, getPropertySourceDocuments, type PropertyKeyFob } from '@/lib/queries'
 import { Loading } from '@/components/loading'
 import { StatusBadge } from '@/components/status-badge'
 import { CategoryBadge } from '@/components/category-badge'
@@ -14,6 +14,7 @@ export default function PropertyDetail({ params }: { params: Promise<{ id: strin
   const [property, setProperty] = useState<any>(null)
   const [workItems, setWorkItems] = useState<any[]>([])
   const [sourceDocuments, setSourceDocuments] = useState<any[]>([])
+  const [keyFobs, setKeyFobs] = useState<PropertyKeyFob[]>([])
   const [residents, setResidents] = useState<DirectoryPerson[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -24,6 +25,7 @@ export default function PropertyDetail({ params }: { params: Promise<{ id: strin
       getProperty(id),
       getPropertyWorkItems(id),
       getPropertySourceDocuments(id),
+      getPropertyKeyFobs(id),
       fetch('/api/directory')
         .then(async (res) => {
           const body = await res.json()
@@ -32,10 +34,11 @@ export default function PropertyDetail({ params }: { params: Promise<{ id: strin
         })
         .catch(() => [] as DirectoryPerson[]),
     ])
-      .then(([p, wi, sd, people]) => {
+      .then(([p, wi, sd, fobs, people]) => {
         setProperty(p)
         setWorkItems(wi)
         setSourceDocuments(sd)
+        setKeyFobs(fobs)
         setResidents(
           people.filter(
             (person) =>
@@ -99,6 +102,32 @@ export default function PropertyDetail({ params }: { params: Promise<{ id: strin
               <OwnerList people={residents.filter((resident) => OWNER_ROLES.includes(resident.role))} />
             </div>
           </div>
+        </div>
+
+        <div className="bg-surface border border-edge rounded-lg p-6 mb-6">
+          <h2 className="text-lg font-bold text-ink mb-4">Mail kiosk key fobs</h2>
+          {keyFobs.length === 0 ? (
+            <p className="text-mute text-sm">No key fobs on file for this property.</p>
+          ) : (
+            <div className="space-y-2">
+              {keyFobs.map((fob) => (
+                <div key={fob.fob_number} className="text-sm">
+                  <span className="font-mono text-ink">{fob.fob_number}</span>
+                  <span className="text-mute">
+                    {' '}
+                    · {fob.kind === 'replacement' ? 'Replacement' : 'Issued'}
+                    {fob.position ? ` ${fob.position}` : ''}
+                  </span>
+                  {fob.notes && <div className="text-xs text-mute mt-0.5">{fob.notes}</div>}
+                </div>
+              ))}
+              {keyFobs[0]?.register_name && (
+                <p className="text-xs text-mute pt-1">
+                  Register name: {keyFobs[0].register_name}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="bg-surface border border-edge rounded-lg p-6 mb-6">
