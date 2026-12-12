@@ -55,7 +55,6 @@ The `/send` page requires a base64-encoded Google service account JSON:
 - `/properties/[id]` - Property detail with work items and source documents
 - `/work-items/[id]` - Work item detail with full correspondence and email timeline
 - `/emails` - Email inbox with classification filter and search
-- `/snapshots` - WO status snapshots and diff view
 - `/send` - Board email composer (requires `GOOGLE_SERVICE_ACCOUNT_B64` env var)
 
 ## Architecture

@@ -23,7 +23,7 @@ async function boardPost<T>(payload: Record<string, unknown>): Promise<T> {
 import type {
   DashboardSummary, OpenWorkItem, AgingWorkItem,
   WorkItem, Property, CorrespondenceEntry, EmailMessage,
-  IssueEmailLink, WoStatusSnapshot, SourceDocument, EmailThread, WorkItemDocument, WorkItemNote,
+  IssueEmailLink, SourceDocument, EmailThread, WorkItemDocument, WorkItemNote,
 } from './types'
 
 // === Dashboard Home ===
@@ -388,65 +388,6 @@ export async function getThreadMessages(threadId: string): Promise<EmailMessage[
     console.error('getThreadMessages:', error)
     return []
   }
-}
-
-// === WO Status Snapshots ===
-
-export async function getLatestSnapshots() {
-  try {
-    return await boardGet<any[]>('snapshots-latest')
-  } catch (error) {
-    console.error('getLatestSnapshots:', error)
-    return []
-  }
-}
-
-export async function getSnapshotDates(): Promise<string[]> {
-  try {
-    return await boardGet<string[]>('snapshot-dates')
-  } catch (error) {
-    console.error('getSnapshotDates:', error)
-    return []
-  }
-}
-
-export async function getSnapshotsByDate(date: string): Promise<WoStatusSnapshot[]> {
-  try {
-    return await boardGet<WoStatusSnapshot[]>('snapshots-by-date', { date })
-  } catch (error) {
-    console.error('getSnapshotsByDate:', error)
-    return []
-  }
-}
-
-export async function getSnapshotDiff(date1: string, date2: string) {
-  const [snap1, snap2] = await Promise.all([
-    getSnapshotsByDate(date1),
-    getSnapshotsByDate(date2),
-  ])
-
-  const map1 = new Map(snap1.map(s => [s.wo_number, s]))
-  const map2 = new Map(snap2.map(s => [s.wo_number, s]))
-
-  const allWoNumbers = new Set([...map1.keys(), ...map2.keys()])
-  const diffs: Array<{
-    wo_number: string
-    type: 'new' | 'removed' | 'status_changed' | 'unchanged'
-    old?: WoStatusSnapshot
-    new?: WoStatusSnapshot
-  }> = []
-
-  for (const wo of allWoNumbers) {
-    const old = map1.get(wo)
-    const next = map2.get(wo)
-    if (!old && next) diffs.push({ wo_number: wo, type: 'new', new: next })
-    else if (old && !next) diffs.push({ wo_number: wo, type: 'removed', old })
-    else if (old && next && old.status_raw !== next.status_raw)
-      diffs.push({ wo_number: wo, type: 'status_changed', old, new: next })
-    else diffs.push({ wo_number: wo, type: 'unchanged', old, new: next })
-  }
-
-  return diffs.filter(d => d.type !== 'unchanged')
 }
 
 // === Email Stats ===

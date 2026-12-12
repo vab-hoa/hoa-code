@@ -11,7 +11,6 @@ export function Nav() {
     { href: '/', label: 'Dashboard' },
     { href: '/properties', label: 'Properties' },
     { href: '/emails', label: 'Emails' },
-    { href: '/snapshots', label: 'Snapshots' },
     { href: '/send', label: 'Send Email' },
   ]
 

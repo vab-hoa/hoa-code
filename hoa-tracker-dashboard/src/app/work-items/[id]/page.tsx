@@ -872,7 +872,7 @@ export default function WorkItemDetail({ params }: { params: Promise<{ id: strin
                 </div>
 
                 <p className="text-xs text-mute">
-                  This will permanently delete the work item and all related records (emails, documents, status snapshots). This action is irreversible.
+                  This will permanently delete the work item and all related records (emails, documents). This action is irreversible.
                 </p>
 
                 <div className="flex gap-3 justify-end">
