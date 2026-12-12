@@ -200,7 +200,9 @@ function PersonCard({ person }: { person: DirectoryPerson }) {
   return (
     <div className={`text-sm border border-edge rounded-md p-3 ${person.inactive ? 'opacity-60' : ''}`}>
       <div className="font-medium text-ink">
-        {name}
+        <Link href={`/people/${person.id}`} className="text-blue-300 hover:underline">
+          {name}
+        </Link>
         {person.inactive && (
           <span className="ml-2 text-[10px] uppercase tracking-wide text-mute">Inactive</span>
         )}

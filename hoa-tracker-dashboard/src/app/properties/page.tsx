@@ -171,7 +171,7 @@ export default function PropertiesPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search email, address, street, name, phone, role, owner…"
+            placeholder="Search email, address, street, name, phone, role…"
             className="w-full sm:max-w-xl px-3 py-2 border border-edge bg-surface text-ink rounded-lg text-sm placeholder:text-mute focus:outline-none focus:ring-1 focus:ring-blue-400"
             autoFocus
           />
@@ -246,7 +246,7 @@ export default function PropertiesPage() {
         </div>
 
         <div className="bg-surface rounded-lg border border-edge overflow-x-auto">
-          <table className="w-full min-w-[1280px]">
+          <table className="w-full min-w-[1080px]">
             <thead className="bg-edge/50 border-b border-edge">
               <tr>
                 <SortableTh
@@ -286,19 +286,12 @@ export default function PropertiesPage() {
                   onSort={(k) => requestSort(k as keyof SortablePerson)}
                 />
                 <th className="px-4 py-2 text-left text-xs font-semibold text-ink">Phone</th>
-                <SortableTh
-                  label="Owners"
-                  sortKey="officialOwner"
-                  currentSortKey={sortKey as string | null}
-                  currentSortDir={sortDir}
-                  onSort={(k) => requestSort(k as keyof SortablePerson)}
-                />
               </tr>
             </thead>
             <tbody className="divide-y divide-edge">
               {sortedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-mute">
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-mute">
                     No matches for “{search}”.
                   </td>
                 </tr>
@@ -324,12 +317,18 @@ export default function PropertiesPage() {
                         )}
                       </td>
                       <td className="px-4 py-2 text-sm text-ink">
-                        {p.lastName || '—'}
+                        <Link href={`/people/${p.id}`} className="text-blue-300 hover:underline">
+                          {p.lastName || '—'}
+                        </Link>
                         {p.inactive && (
                           <span className="ml-2 text-[10px] uppercase tracking-wide text-mute">Inactive</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-sm text-ink">{p.firstName || '—'}</td>
+                      <td className="px-4 py-2 text-sm text-ink">
+                        <Link href={`/people/${p.id}`} className="text-blue-300 hover:underline">
+                          {p.firstName || '—'}
+                        </Link>
+                      </td>
                       <td className="px-4 py-2 text-sm text-mute whitespace-nowrap">{ROLE_LABEL[p.role]}</td>
                       <td className="px-4 py-2 text-sm">
                         {emails.length === 0 ? (
@@ -337,24 +336,19 @@ export default function PropertiesPage() {
                         ) : (
                           <div className="flex flex-col gap-0.5">
                             {emails.map((contact) => (
-                              <a
+                              <Link
                                 key={contact.value}
-                                href={`mailto:${contact.value}`}
+                                href={`/people/${p.id}`}
                                 className="text-blue-300 hover:underline break-all"
                               >
                                 {contact.value}
-                              </a>
+                              </Link>
                             ))}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-2 text-sm text-mute whitespace-nowrap">
                         {phones.length === 0 ? '—' : phones.map((contact) => contact.value).join(' · ')}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-mute max-w-[14rem]">
-                        <span className="line-clamp-2" title={p.officialOwner || undefined}>
-                          {p.officialOwner || '—'}
-                        </span>
                       </td>
                     </tr>
                   )
