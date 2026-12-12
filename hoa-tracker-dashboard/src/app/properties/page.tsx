@@ -57,6 +57,7 @@ function matchesSearch(p: SortablePerson, q: string): boolean {
     p.phone2,
     ...p.contacts.map((contact) => contact.value),
     p.officialOwner,
+    p.pastNames,
     p.parcelCode,
     p.source,
     ROLE_LABEL[p.role],
@@ -171,7 +172,7 @@ export default function PropertiesPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search email, address, street, name, phone, role…"
+            placeholder="Search email, address, name, former owner, phone, role…"
             className="w-full sm:max-w-xl px-3 py-2 border border-edge bg-surface text-ink rounded-lg text-sm placeholder:text-mute focus:outline-none focus:ring-1 focus:ring-blue-400"
             autoFocus
           />

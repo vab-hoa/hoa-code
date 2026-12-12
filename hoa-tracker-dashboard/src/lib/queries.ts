@@ -287,6 +287,24 @@ export interface PropertyKeyFob {
   register_name: string | null
 }
 
+export interface OwnershipTransfer {
+  position: number
+  grantor: string
+  grantee: string
+  sale_date: string | null
+  sale_price: number | string | null
+  kind: 'land' | 'sale' | 'transfer'
+}
+
+export async function getPropertyOwnership(propertyId: string): Promise<OwnershipTransfer[]> {
+  try {
+    return await boardGet<OwnershipTransfer[]>('property-ownership', { id: propertyId })
+  } catch (error) {
+    console.error('getPropertyOwnership:', error)
+    return []
+  }
+}
+
 export async function getPropertyKeyFobs(propertyId: string): Promise<PropertyKeyFob[]> {
   try {
     return await boardGet<PropertyKeyFob[]>('property-key-fobs', { id: propertyId })

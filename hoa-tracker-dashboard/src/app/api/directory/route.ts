@@ -81,7 +81,7 @@ export async function GET() {
     if (!access.ok) return access.response
     const supabase = access.supabase
 
-    const [{ data: peopleRows, error: peopleErr }, { data: properties, error: propErr }] = await Promise.all([
+    const [{ data: peopleRows, error: peopleErr }, { data: properties, error: propErr }, { data: transfers, error: transferErr }] = await Promise.all([
       supabase
         .from('people')
         .select(`
@@ -91,6 +91,7 @@ export async function GET() {
           contacts (kind, value, label, is_primary)
         `),
       supabase.from('properties').select('id, parcel_code'),
+      supabase.from('ownership_transfers').select('property_id, grantor, grantee, kind').limit(5000),
     ])
 
     if (peopleErr) {
@@ -100,6 +101,19 @@ export async function GET() {
     if (propErr) {
       console.error('directory properties:', propErr)
       return NextResponse.json({ error: propErr.message }, { status: 500 })
+    }
+    if (transferErr) {
+      console.error('directory ownership:', transferErr)
+      return NextResponse.json({ error: transferErr.message }, { status: 500 })
+    }
+
+    const pastByProperty = new Map<string, Set<string>>()
+    for (const transfer of (transfers || []) as { property_id: string; grantor: string; grantee: string; kind: string }[]) {
+      if (transfer.kind === 'land' || !transfer.property_id) continue
+      const names = pastByProperty.get(transfer.property_id) || new Set<string>()
+      if (transfer.grantor) names.add(transfer.grantor)
+      if (transfer.grantee) names.add(transfer.grantee)
+      pastByProperty.set(transfer.property_id, names)
     }
 
     const byParcel = new Map<string, string>()
@@ -140,6 +154,7 @@ export async function GET() {
           parcelCode,
           propertyId,
           officialOwner: parcelCode ? ownersByParcel.get(parcelCode.toUpperCase()) || null : null,
+          pastNames: propertyId ? [...(pastByProperty.get(propertyId) || [])].join(' ') : '',
         }
       })
       .sort((a, b) => {

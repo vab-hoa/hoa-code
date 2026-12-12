@@ -146,6 +146,15 @@ export async function GET(request: NextRequest) {
       if (error) return NextResponse.json({ error: error.message }, { status: 404 })
       return NextResponse.json(data)
     }
+    if (q === 'property-ownership') {
+      const { data, error } = await supabase
+        .from('ownership_transfers')
+        .select('position, grantor, grantee, sale_date, sale_price, kind')
+        .eq('property_id', params.get('id') || '')
+        .order('position', { ascending: false })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json(data || [])
+    }
     if (q === 'property-key-fobs') {
       const { data, error } = await supabase
         .from('property_key_fobs')

@@ -35,6 +35,8 @@ export type DirectoryPerson = {
   propertyId: string | null
   /** Names of the owner-role people on this parcel. */
   officialOwner: string | null
+  /** County buyers and sellers other than the developer land deeds. For search. */
+  pastNames: string
 }
 
 export type DirectoryResponse = {
