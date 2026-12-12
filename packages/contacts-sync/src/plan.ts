@@ -52,11 +52,7 @@ export function planSync(classified: Classified[], existing: ExistingPerson[]): 
   }
 }
 
-/**
- * Keystone stored 13678 Boulder Point unit 101 as 13678BP, with no trailing 1.
- * Every other parcel ends in 1 or 2. When the parsed code is missing and the
- * same code without a trailing 1 exists, use that property.
- */
+/** Match a parsed parcel code to a property. The code must match exactly. */
 export function linkParcel(
   parsed: string,
   properties: PropertyRef[],
@@ -64,10 +60,6 @@ export function linkParcel(
   const known = new Map(properties.map((property) => [property.parcelCode.toUpperCase(), property]))
   const exact = known.get(parsed.toUpperCase())
   if (exact) return { parcelCode: exact.parcelCode, propertyId: exact.id }
-  if (parsed.toUpperCase().endsWith('1')) {
-    const bare = known.get(parsed.toUpperCase().slice(0, -1))
-    if (bare) return { parcelCode: bare.parcelCode, propertyId: bare.id }
-  }
   return { parcelCode: parsed, propertyId: null }
 }
 

@@ -65,13 +65,16 @@ test('coverage reports tracker parcels with nobody, and parcels that are not in 
   assert.deepEqual(report.parcelsNotInTracker, ['99999XX1'])
 })
 
-test('13678 Boulder Point unit 101 links to the tracker code that has no digit', () => {
-  const properties = [{ id: 'bp', parcelCode: '13678BP' }, { id: 'other', parcelCode: '13622BC1' }]
-  assert.deepEqual(linkParcel('13678BP1', properties), { parcelCode: '13678BP', propertyId: 'bp' })
-  assert.deepEqual(linkParcel('13622BC1', properties).propertyId, 'other')
+test('13678 Boulder Point unit 101 matches only the code that ends in 1', () => {
+  const fixed = [
+    { id: 'bp', parcelCode: '13678BP1' },
+    { id: 'other', parcelCode: '13622BC1' },
+  ]
+  assert.deepEqual(linkParcel('13678BP1', fixed), { parcelCode: '13678BP1', propertyId: 'bp' })
+  assert.equal(linkParcel('13678BP1', [{ id: 'bare', parcelCode: '13678BP' }]).propertyId, null)
   const report = coverage(
     [person({ googleResourceName: 'people/bp', parcelCode: '13678BP1' })],
-    properties,
+    fixed,
   )
   assert.deepEqual(report.parcelsWithNoPerson, ['13622BC1'])
   assert.deepEqual(report.parcelsNotInTracker, [])
