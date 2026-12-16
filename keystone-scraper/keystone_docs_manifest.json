@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "last_checked": "2026-12-15T05:55:58+00:00",
+  "last_checked": "2026-12-16T04:01:23+00:00",
   "files": {
     "Agendas": {
       "042125 VBDR Agenda.pdf": {
@@ -252,6 +252,11 @@
         "id": "6ae33d5a4f6019d2fa05b620",
         "size": 860159,
         "updated_at": "2026-10-18T19:48:53.883Z"
+      },
+      "Aurora - Financial - 1126 52.pdf": {
+        "id": "6b21d568a1eea675c0a07fd2",
+        "size": 758995,
+        "updated_at": "2026-12-16T00:03:52.463Z"
       }
     },
     "Board - Insurance": {
@@ -469,6 +474,11 @@
         "id": "6b0c937dbc5de0655d70e9ed",
         "size": 155113,
         "updated_at": "2026-11-29T21:05:01.672Z"
+      },
+      "Aurora -  Owners Monthly Report 1126 43.pdf": {
+        "id": "6b21d45da0ecdd52be43a8d8",
+        "size": 155697,
+        "updated_at": "2026-12-15T23:59:25.567Z"
       }
     },
     "Forms": {
