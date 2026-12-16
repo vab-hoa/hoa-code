@@ -663,45 +663,102 @@ WO_FIELD_LABELS = [
 ]
 
 # Simpler labels for matching (handle line wrapping)
-WO_FIELD_MATCHES = [
+# --- Work-order form email field labels -------------------------------------
+# Two templates exist in the wild:
+#   legacy  — original Google Forms notification (Name / Unit Address / ...)
+#   current — Apps Script "Work Order Request Submission" (Homeowner / Unit / ...)
+# Both are parsed into the same result keys.
+
+WO_FIELD_MATCHES_LEGACY = [
     ('name', 'Name'),
     ('address', 'Unit Address'),
     ('email', 'Your'),  # followed by newline then Email
-    ('description', 'Briefly describe the work'),
+    ('description', 'Briefly describe the work that needs to be done'),
     ('attachments', 'Upload photos or files'),
     ('work_type', 'Type of work'),
-    ('priority', 'Priority you would assign'),
+    ('priority', 'Priority you would assign this work (High=10, Low=1)'),
 ]
 
+WO_FIELD_MATCHES_CURRENT = [
+    ('name', 'Homeowner'),
+    ('address', 'Unit'),
+    ('_phone', 'Phone'),                # boundary only
+    ('email', 'Email'),
+    ('_submitted', 'Submission Date'),  # boundary only
+    ('description', 'Description of Work'),
+    ('attachments', 'Supporting Documents'),
+    ('priority', 'Priority Assigned'),
+]
+
+# Kept for backwards compatibility with imports of the old name.
+WO_FIELD_MATCHES = WO_FIELD_MATCHES_LEGACY
+
+
+def _wo_form_labels(text):
+    """Pick the label table that matches the form template in the body."""
+    if re.search(r'^\s*Homeowner\s*:', text, re.MULTILINE):
+        return WO_FIELD_MATCHES_CURRENT
+    if 'Description of Work' in text and 'Unit Address' not in text:
+        return WO_FIELD_MATCHES_CURRENT
+    return WO_FIELD_MATCHES_LEGACY
+
+
+def parcel_from_subject(subject):
+    """Extract a unit-bearing parcel code from a form-email subject line.
+
+    Subjects look like:
+      VaB Work Order Request — James Creasey — 13682 Plaster Point #102
+      VaB Work Order Request — William Buck — 13737 Rock Pt, Unit 102
+    Returns "" unless a unit digit was found.
+    """
+    if not subject:
+        return ''
+    tail = re.split(r'\s*[\u2014\u2013]\s*|\s+-\s+', subject)[-1].strip()
+    parcel = standardize_address(tail)
+    if parcel and re.search(r'\d$', parcel):
+        return parcel
+    return ''
+
+
 def parse_wo_form(body):
-    """Parse a Google Forms work order submission email body."""
+    """Parse a work-order form submission email body (both templates)."""
     text = strip_html(body)
-    
+    labels = _wo_form_labels(text)
+
     result = {}
-    for field_name, label in WO_FIELD_MATCHES:
+    for field_name, label in labels:
         # Find the label and extract text until the next label
         idx = text.find(label)
         if idx == -1:
             idx = text.lower().find(label.lower())
         if idx == -1:
             continue
-        
+
         value_start = idx + len(label)
         # Find the next label after this one
         value_end = len(text)
-        for _, next_label in WO_FIELD_MATCHES:
+        for _, next_label in labels:
             if next_label == label:
                 continue
             next_idx = text.find(next_label, value_start)
             if next_idx != -1 and next_idx < value_end:
                 value_end = next_idx
-        
+
         value = text[value_start:value_end].strip()
         # Strip email quoting artifacts (> >> >>> etc.)
         value = re.sub(r'^(>\s*)+', '', value).strip()
+        # Current template writes 'Label: value'
+        if value.startswith(':'):
+            value = value[1:].strip()
+        # Drop the trailing "--- PDF form attached" boilerplate
+        value = re.split(r'\n\s*-{3,}', value)[0]
+        value = re.split(r'PDF form attached', value, flags=re.IGNORECASE)[0]
+        value = re.sub(r'\s*-{3,}\s*$', '', value)
         # Clean up newlines and extra whitespace
         value = ' '.join(value.split())
-        
+
+        if field_name.startswith('_'):
+            continue
         if field_name == 'address':
             result['address'] = value
             result['parcel_code'] = standardize_address(value)
@@ -721,9 +778,12 @@ def parse_wo_form(body):
         elif field_name == 'name':
             result['homeowner_name'] = value
         elif field_name == 'priority':
-            result['priority'] = value
-    
+            # "8 / 10" -> "8"; downstream expects a bare digit
+            m = re.match(r'\s*(\d+)', value)
+            result['priority'] = m.group(1) if m else value
+
     return result
+
 
 
 # ============================================================
@@ -2693,11 +2753,17 @@ def process_email(email_data, debug=False, dry_run=False, conn=None, gmail_servi
         parse_payload = parsed
         result['parsed_data'] = parsed
 
-        if parsed.get('address'):
-            parcel = standardize_address(parsed.get('address', ''))
-            if parcel:
-                result['parcel_code'] = parcel
-                result['actions'].append(f'address_match: {parsed["address"]} -> {parcel}')
+        parcel = standardize_address(parsed.get('address', '')) if parsed.get('address') else ''
+        # A unit-less parcel code cannot identify a property; the subject line
+        # usually carries the unit the form body dropped ("...#102").
+        if not parcel or not re.search(r'\d$', parcel):
+            subj_parcel = parcel_from_subject(subject)
+            if subj_parcel:
+                result['actions'].append(f'unit_from_subject: {parcel or "(none)"} -> {subj_parcel}')
+                parcel = subj_parcel
+        if parcel:
+            result['parcel_code'] = parcel
+            result['actions'].append(f'address_match: {parsed.get("address", "")} -> {parcel}')
 
         result['actions'].append(f'would_create_work_item: work_order for {parsed.get("homeowner_name", "?")}')
 
