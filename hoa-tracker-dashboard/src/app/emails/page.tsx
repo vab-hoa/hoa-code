@@ -52,10 +52,10 @@ export default function EmailsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Emails</h1>
+      <h1 className="text-2xl font-bold text-ink mb-6">Emails</h1>
 
       <div className="mb-4 flex items-center gap-4">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={showNoise}
