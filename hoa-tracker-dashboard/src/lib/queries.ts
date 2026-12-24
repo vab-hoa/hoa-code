@@ -375,13 +375,13 @@ export async function getNeedsReviewCount(): Promise<number> {
   }
 }
 
-export async function getOpenWorkItems(search?: string) {
+export async function getOpenWorkItemChoices(search?: string) {
   try {
     const params: Record<string, string> = {}
     if (search) params.search = search
     return await boardGet<any[]>('open-work-items', params)
   } catch (error) {
-    console.error('getOpenWorkItems:', error)
+    console.error('getOpenWorkItemChoices:', error)
     return []
   }
 }

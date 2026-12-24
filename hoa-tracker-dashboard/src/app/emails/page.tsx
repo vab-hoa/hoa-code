@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { getEmails, getEmailLinkedWorkItems, getNeedsReviewCount, getOpenWorkItems } from '@/lib/queries'
+import { getEmails, getEmailLinkedWorkItems, getNeedsReviewCount, getOpenWorkItemChoices } from '@/lib/queries'
 import { Loading } from '@/components/loading'
 import { formatDateTime } from '@/lib/format'
 import { DISPOSITION_LABELS, EMAIL_CLASSIFICATION_LABELS } from '@/lib/constants'
@@ -269,7 +269,7 @@ function ReviewPanel({
   useEffect(() => {
     if (mode !== 'link') return
     const timer = setTimeout(() => {
-      getOpenWorkItems(search).then(setItems)
+      getOpenWorkItemChoices(search).then(setItems)
     }, 200)
     return () => clearTimeout(timer)
   }, [mode, search])
