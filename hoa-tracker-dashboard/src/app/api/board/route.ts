@@ -113,6 +113,8 @@ export async function GET(request: NextRequest) {
       if (classification) query = query.eq('classification', classification)
       if (params.get('isNoise') === 'true') query = query.eq('is_noise', true)
       if (params.get('isNoise') === 'false') query = query.eq('is_noise', false)
+      // "Not a work item" and "System" are filed mail, not the inbox.
+      query = query.or('disposition.is.null,disposition.not.in.(unrelated,system)')
       const limit = Number(params.get('limit') || 50)
       const offset = Number(params.get('offset') || 0)
       const { data, error } = await query.range(offset, offset + limit - 1)
