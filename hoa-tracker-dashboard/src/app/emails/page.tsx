@@ -23,11 +23,12 @@ export default function EmailsPage() {
   const [selectedEmail, setSelectedEmail] = useState<any>(null)
   const [linkedItems, setLinkedItems] = useState<any[]>([])
   const [offset, setOffset] = useState(0)
+  const pageSize = 50
 
   const loadEmails = async (off: number) => {
     setLoading(true)
     try {
-      const data = await getEmails({ isNoise: showNoise ? undefined : false, limit: 50, offset: off })
+      const data = await getEmails({ isNoise: showNoise ? undefined : false, limit: pageSize, offset: off })
       setEmails(data)
       setError(null)
     } catch (e: any) {
@@ -38,8 +39,8 @@ export default function EmailsPage() {
   }
 
   useEffect(() => {
-    loadEmails(0)
-  }, [showNoise])
+    loadEmails(offset)
+  }, [showNoise, offset])
 
   const handleSelectEmail = async (email: any) => {
     setSelectedEmail(email)
@@ -58,7 +59,7 @@ export default function EmailsPage() {
           <input
             type="checkbox"
             checked={showNoise}
-            onChange={e => setShowNoise(e.target.checked)}
+            onChange={e => { setOffset(0); setShowNoise(e.target.checked) }}
             className="rounded"
           />
           Show noise emails
@@ -94,6 +95,31 @@ export default function EmailsPage() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="mb-6 flex items-center justify-between text-sm">
+        <span className="text-gray-600">
+          {emails.length === 0 ? 'No emails' : `${offset + 1}–${offset + emails.length}`}
+          {loading ? ' · loading…' : ''}
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setOffset(current => Math.max(0, current - pageSize))}
+            disabled={offset === 0 || loading}
+            className="px-3 py-1 rounded border border-gray-300 text-gray-800 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => setOffset(current => current + pageSize)}
+            disabled={loading || emails.length < pageSize}
+            className="px-3 py-1 rounded border border-gray-300 text-gray-800 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       </div>
 
       {selectedEmail && (
