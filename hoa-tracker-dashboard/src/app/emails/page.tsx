@@ -98,7 +98,7 @@ export default function EmailsPage() {
       </div>
 
       <div className="mb-6 flex items-center justify-between text-sm">
-        <span className="text-gray-600">
+        <span className="text-ink">
           {emails.length === 0 ? 'No emails' : `${offset + 1}–${offset + emails.length}`}
           {loading ? ' · loading…' : ''}
         </span>
@@ -107,7 +107,7 @@ export default function EmailsPage() {
             type="button"
             onClick={() => setOffset(current => Math.max(0, current - pageSize))}
             disabled={offset === 0 || loading}
-            className="px-3 py-1 rounded border border-gray-300 text-gray-800 disabled:opacity-40"
+            className="px-3 py-1 rounded border border-edge bg-surface text-ink disabled:opacity-40"
           >
             Previous
           </button>
@@ -115,7 +115,7 @@ export default function EmailsPage() {
             type="button"
             onClick={() => setOffset(current => current + pageSize)}
             disabled={loading || emails.length < pageSize}
-            className="px-3 py-1 rounded border border-gray-300 text-gray-800 disabled:opacity-40"
+            className="px-3 py-1 rounded border border-edge bg-surface text-ink disabled:opacity-40"
           >
             Next
           </button>
