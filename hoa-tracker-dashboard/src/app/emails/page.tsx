@@ -257,7 +257,7 @@ function ReviewPanel({
   const [picked, setPicked] = useState<string>('')
   const [title, setTitle] = useState(titleFromSubject(email.subject))
   const [category, setCategory] = useState('work_order')
-  const [parcel, setParcel] = useState(email.primary_parcel_code || '')
+  const [parcel, setParcel] = useState('')
   const [priority, setPriority] = useState('normal')
   const [saving, setSaving] = useState(false)
   const [panelError, setPanelError] = useState<string | null>(null)

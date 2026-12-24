@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
   const admin = createSupabaseAdmin()
   const { data: email, error: emailError } = await admin
     .from('email_message')
-    .select('id, disposition, disposition_reason, needs_review, subject, body_text, from_name, from_email, received_date, gmail_message_id, gmail_thread_id, primary_parcel_code')
+    .select('id, disposition, disposition_reason, needs_review, subject, body_text, from_name, from_email, received_date, gmail_message_id, gmail_thread_id')
     .eq('id', emailId)
     .maybeSingle()
 
@@ -208,7 +208,6 @@ async function createFromEmail(
     received_date: string | null
     gmail_message_id: string | null
     gmail_thread_id: string | null
-    primary_parcel_code: string | null
   },
   item: NewItem,
   reason: string,
@@ -218,7 +217,7 @@ async function createFromEmail(
   const title = (item.title || '').trim()
   const category = item.category || ''
   const priority = PRIORITIES.includes(item.priority || '') ? item.priority : 'normal'
-  const parcel = (item.parcelCode || email.primary_parcel_code || '').trim()
+  const parcel = (item.parcelCode || '').trim()
   let propertyId: string | null = null
   if (parcel) {
     const { data, error } = await admin.from('properties').select('id').eq('parcel_code', parcel).maybeSingle()
