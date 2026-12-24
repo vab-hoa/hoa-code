@@ -346,6 +346,7 @@ export async function getAllProperties(): Promise<Property[]> {
 export async function getEmails(options: {
   classification?: string
   isNoise?: boolean
+  needsReview?: boolean
   limit?: number
   offset?: number
 } = {}) {
@@ -355,10 +356,32 @@ export async function getEmails(options: {
   }
   if (options.classification) params.classification = options.classification
   if (options.isNoise !== undefined) params.isNoise = String(options.isNoise)
+  if (options.needsReview !== undefined) params.needsReview = String(options.needsReview)
   try {
     return await boardGet<any[]>('inbox', params)
   } catch (error) {
     console.error('getEmails:', error)
+    return []
+  }
+}
+
+export async function getNeedsReviewCount(): Promise<number> {
+  try {
+    const data = await boardGet<{ count: number }>('needs-review-count')
+    return data?.count || 0
+  } catch (error) {
+    console.error('getNeedsReviewCount:', error)
+    return 0
+  }
+}
+
+export async function getOpenWorkItems(search?: string) {
+  try {
+    const params: Record<string, string> = {}
+    if (search) params.search = search
+    return await boardGet<any[]>('open-work-items', params)
+  } catch (error) {
+    console.error('getOpenWorkItems:', error)
     return []
   }
 }

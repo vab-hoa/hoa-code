@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { getEmails, getEmailLinkedWorkItems } from '@/lib/queries'
+import { useState, useEffect, useRef } from 'react'
+import { getEmails, getEmailLinkedWorkItems, getNeedsReviewCount, getOpenWorkItems } from '@/lib/queries'
 import { Loading } from '@/components/loading'
 import { formatDateTime } from '@/lib/format'
 import { DISPOSITION_LABELS, EMAIL_CLASSIFICATION_LABELS } from '@/lib/constants'
@@ -15,11 +15,21 @@ function emailLabel(email: { disposition?: string | null; classification?: strin
   return email.classification || 'unclassified'
 }
 
+function reasonReady(value: string) {
+  return value.replace(/\s/g, '').length >= 3
+}
+
+function titleFromSubject(subject: string | null | undefined) {
+  return (subject || '').replace(/^((re|fwd)\s*:\s*)+/i, '').trim()
+}
+
 export default function EmailsPage() {
   const [emails, setEmails] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showNoise, setShowNoise] = useState(false)
+  const [needsReviewOnly, setNeedsReviewOnly] = useState(false)
+  const [reviewCount, setReviewCount] = useState(0)
   const [selectedEmail, setSelectedEmail] = useState<any>(null)
   const [linkedItems, setLinkedItems] = useState<any[]>([])
   const [offset, setOffset] = useState(0)
@@ -28,7 +38,12 @@ export default function EmailsPage() {
   const loadEmails = async (off: number) => {
     setLoading(true)
     try {
-      const data = await getEmails({ isNoise: showNoise ? undefined : false, limit: pageSize, offset: off })
+      const data = await getEmails({
+        isNoise: showNoise ? undefined : false,
+        needsReview: needsReviewOnly ? true : undefined,
+        limit: pageSize,
+        offset: off,
+      })
       setEmails(data)
       setError(null)
     } catch (e: any) {
@@ -38,9 +53,26 @@ export default function EmailsPage() {
     }
   }
 
+  const loadCount = async () => {
+    setReviewCount(await getNeedsReviewCount())
+  }
+
   useEffect(() => {
     loadEmails(offset)
-  }, [showNoise, offset])
+  }, [showNoise, needsReviewOnly, offset])
+
+  useEffect(() => {
+    loadCount()
+  }, [])
+
+  useEffect(() => {
+    if (!selectedEmail) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedEmail(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedEmail])
 
   const handleSelectEmail = async (email: any) => {
     setSelectedEmail(email)
@@ -48,11 +80,28 @@ export default function EmailsPage() {
     setLinkedItems(items)
   }
 
+  const handleResolved = async (patch: { disposition: string; dispositionReason: string; workItemId?: string }) => {
+    setSelectedEmail((current: any) => current ? {
+      ...current,
+      needs_review: false,
+      disposition: patch.disposition,
+      disposition_reason: patch.dispositionReason,
+    } : current)
+    if (patch.workItemId) {
+      const items = await getEmailLinkedWorkItems(selectedEmail.id)
+      setLinkedItems(items)
+    }
+    await loadEmails(offset)
+    await loadCount()
+  }
+
   if (loading && emails.length === 0) return <Loading />
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <h1 className="text-2xl font-bold text-ink mb-6">Emails</h1>
+      <h1 className="text-2xl font-bold text-ink mb-6">
+        Emails{reviewCount > 0 ? ` · ${reviewCount} need review` : ''}
+      </h1>
 
       <div className="mb-4 flex items-center gap-4">
         <label className="flex items-center gap-2 text-sm text-ink">
@@ -63,6 +112,15 @@ export default function EmailsPage() {
             className="rounded"
           />
           Show noise emails
+        </label>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={needsReviewOnly}
+            onChange={e => { setOffset(0); setNeedsReviewOnly(e.target.checked) }}
+            className="rounded"
+          />
+          Needs review only
         </label>
       </div>
 
@@ -127,7 +185,7 @@ export default function EmailsPage() {
           <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col m-4">
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <h3 className="font-bold text-gray-900 flex-1">{selectedEmail.subject || '(no subject)'}</h3>
-              <button onClick={() => setSelectedEmail(null)} className="text-gray-500 hover:text-gray-700 text-xl">
+              <button type="button" onClick={() => setSelectedEmail(null)} className="text-gray-500 hover:text-gray-700 text-xl">
                 ✕
               </button>
             </div>
@@ -145,6 +203,10 @@ export default function EmailsPage() {
                 {selectedEmail.body_text || '(no body)'}
               </pre>
             </div>
+
+            {selectedEmail.needs_review ? (
+              <ReviewPanel email={selectedEmail} onResolved={handleResolved} />
+            ) : null}
 
             {linkedItems.length > 0 && (
               <div className="p-4 border-t border-gray-200">
@@ -166,6 +228,7 @@ export default function EmailsPage() {
 
             <div className="p-4 border-t border-gray-200 text-right">
               <button
+                type="button"
                 onClick={() => setSelectedEmail(null)}
                 className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-sm"
               >
@@ -175,6 +238,194 @@ export default function EmailsPage() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ReviewPanel({
+  email,
+  onResolved,
+}: {
+  email: any
+  onResolved: (patch: { disposition: string; dispositionReason: string; workItemId?: string }) => Promise<void>
+}) {
+  const reasonRef = useRef<HTMLInputElement>(null)
+  const [reason, setReason] = useState('')
+  const [mode, setMode] = useState<'link' | 'create' | null>(null)
+  const [search, setSearch] = useState('')
+  const [items, setItems] = useState<any[]>([])
+  const [picked, setPicked] = useState<string>('')
+  const [title, setTitle] = useState(titleFromSubject(email.subject))
+  const [category, setCategory] = useState('work_order')
+  const [parcel, setParcel] = useState(email.primary_parcel_code || '')
+  const [priority, setPriority] = useState('normal')
+  const [saving, setSaving] = useState(false)
+  const [panelError, setPanelError] = useState<string | null>(null)
+
+  useEffect(() => {
+    reasonRef.current?.focus()
+  }, [email.id])
+
+  useEffect(() => {
+    if (mode !== 'link') return
+    const timer = setTimeout(() => {
+      getOpenWorkItems(search).then(setItems)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [mode, search])
+
+  const post = async (action: 'update' | 'unrelated' | 'new_request') => {
+    setSaving(true)
+    setPanelError(null)
+    try {
+      const response = await fetch('/api/emails/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emailId: email.id,
+          action,
+          reason,
+          workItemId: action === 'update' ? picked : undefined,
+          newItem: action === 'new_request' ? {
+            title,
+            category,
+            parcelCode: parcel || null,
+            priority,
+          } : undefined,
+        }),
+      })
+      const data = await response.json()
+      if (response.status === 409) {
+        setPanelError('Already reviewed — refreshing')
+        await onResolved({
+          disposition: data.disposition || email.disposition,
+          dispositionReason: data.dispositionReason || email.disposition_reason || '',
+        })
+        return
+      }
+      if (!response.ok) {
+        setPanelError(data.error || 'Could not save')
+        return
+      }
+      await onResolved({
+        disposition: data.disposition,
+        dispositionReason: data.dispositionReason,
+        workItemId: data.workItemId,
+      })
+    } catch (error: any) {
+      setPanelError(error.message || 'Could not save')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Enter' || saving) return
+    if (mode === 'link' && picked) {
+      event.preventDefault()
+      post('update')
+    } else if (mode === 'create' && title.trim()) {
+      event.preventDefault()
+      post('new_request')
+    }
+  }
+
+  return (
+    <div className="p-4 border-t border-amber-200 bg-amber-50" onKeyDown={onKeyDown}>
+      <div className="text-sm font-semibold text-gray-900 mb-2">Review this email</div>
+      <label htmlFor="review-reason" className="block text-xs text-gray-700 mb-1">Reason (one line)</label>
+      <input
+        id="review-reason"
+        ref={reasonRef}
+        value={reason}
+        onChange={e => setReason(e.target.value)}
+        className="w-full mb-3 px-2 py-1 border border-gray-300 rounded text-sm text-gray-900"
+      />
+      <div className="flex flex-wrap gap-2 mb-3">
+        <button type="button" disabled={saving} onClick={() => setMode(mode === 'link' ? null : 'link')} className="px-3 py-1 bg-white border border-gray-300 rounded text-sm text-gray-900">
+          Link to work item
+        </button>
+        <button type="button" disabled={saving} onClick={() => setMode(mode === 'create' ? null : 'create')} className="px-3 py-1 bg-white border border-gray-300 rounded text-sm text-gray-900">
+          Create work item
+        </button>
+        <button
+          type="button"
+          disabled={saving || !reasonReady(reason)}
+          onClick={() => post('unrelated')}
+          className="px-3 py-1 bg-white border border-gray-300 rounded text-sm text-gray-900 disabled:opacity-40"
+        >
+          Not a work item
+        </button>
+      </div>
+
+      {mode === 'link' && (
+        <div className="mb-3">
+          <label htmlFor="review-search" className="block text-xs text-gray-700 mb-1">Search open items</label>
+          <input
+            id="review-search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full mb-2 px-2 py-1 border border-gray-300 rounded text-sm text-gray-900"
+          />
+          <ul className="max-h-36 overflow-y-auto border border-gray-200 rounded bg-white">
+            {items.map(item => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => setPicked(item.id)}
+                  className={`w-full text-left px-2 py-1 text-sm ${picked === item.id ? 'bg-blue-50' : ''}`}
+                >
+                  <span className="text-gray-900">{item.title || '(no title)'}</span>
+                  <span className="text-gray-500"> · {item.category} · {item.status}</span>
+                </button>
+              </li>
+            ))}
+            {items.length === 0 && <li className="px-2 py-1 text-sm text-gray-500">No open items</li>}
+          </ul>
+          <button
+            type="button"
+            disabled={saving || !picked}
+            onClick={() => post('update')}
+            className="mt-2 px-3 py-1 bg-blue-600 text-white rounded text-sm disabled:opacity-40"
+          >
+            {saving ? 'Saving…' : 'Link'}
+          </button>
+        </div>
+      )}
+
+      {mode === 'create' && (
+        <div className="mb-3 grid gap-2">
+          <label htmlFor="review-title" className="text-xs text-gray-700">Title</label>
+          <input id="review-title" value={title} onChange={e => setTitle(e.target.value)} className="px-2 py-1 border border-gray-300 rounded text-sm text-gray-900" />
+          <label htmlFor="review-category" className="text-xs text-gray-700">Category</label>
+          <select id="review-category" value={category} onChange={e => setCategory(e.target.value)} className="px-2 py-1 border border-gray-300 rounded text-sm text-gray-900">
+            <option value="work_order">Work order</option>
+            <option value="arc_request">ARC request</option>
+            <option value="violation">Violation</option>
+            <option value="other">Other</option>
+          </select>
+          <label htmlFor="review-parcel" className="text-xs text-gray-700">Parcel</label>
+          <input id="review-parcel" value={parcel} onChange={e => setParcel(e.target.value)} className="px-2 py-1 border border-gray-300 rounded text-sm text-gray-900" />
+          <label htmlFor="review-priority" className="text-xs text-gray-700">Priority</label>
+          <select id="review-priority" value={priority} onChange={e => setPriority(e.target.value)} className="px-2 py-1 border border-gray-300 rounded text-sm text-gray-900">
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+          <button
+            type="button"
+            disabled={saving || !title.trim()}
+            onClick={() => post('new_request')}
+            className="px-3 py-1 bg-blue-600 text-white rounded text-sm disabled:opacity-40 justify-self-start"
+          >
+            {saving ? 'Saving…' : 'Create'}
+          </button>
+        </div>
+      )}
+
+      {saving && mode !== 'link' && mode !== 'create' && <div className="text-sm text-gray-700">Saving…</div>}
+      {panelError && <div className="text-sm text-red-700">{panelError}</div>}
     </div>
   )
 }

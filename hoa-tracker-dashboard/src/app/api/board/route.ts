@@ -113,6 +113,8 @@ export async function GET(request: NextRequest) {
       if (classification) query = query.eq('classification', classification)
       if (params.get('isNoise') === 'true') query = query.eq('is_noise', true)
       if (params.get('isNoise') === 'false') query = query.eq('is_noise', false)
+      if (params.get('needsReview') === 'true') query = query.eq('needs_review', true)
+      if (params.get('needsReview') === 'false') query = query.eq('needs_review', false)
       // "Not a work item" and "System" are filed mail, not the inbox.
       query = query.or('disposition.is.null,disposition.not.in.(unrelated,system)')
       const limit = Number(params.get('limit') || 50)
@@ -174,6 +176,27 @@ export async function GET(request: NextRequest) {
     }
     if (q === 'properties') {
       const { data, error } = await supabase.from('properties').select('*').order('address', { ascending: true })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json(data || [])
+    }
+    if (q === 'needs-review-count') {
+      const { count, error } = await supabase
+        .from('email_message')
+        .select('id', { count: 'exact', head: true })
+        .eq('needs_review', true)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ count: count || 0 })
+    }
+    if (q === 'open-work-items') {
+      let query = supabase
+        .from('work_items')
+        .select('id, title, category, status, property_id, properties(address, parcel_code)')
+        .not('status', 'in', '("closed","completed","cancelled")')
+        .order('status_changed_at', { ascending: false })
+        .limit(20)
+      const search = (params.get('search') || '').replace(/[%_,]/g, '').trim()
+      if (search) query = query.ilike('title', `%${search}%`)
+      const { data, error } = await query
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json(data || [])
     }

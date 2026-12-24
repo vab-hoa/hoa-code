@@ -5,6 +5,7 @@ import { buildDigest } from './digest.js'
 import { applyGates } from './gates.js'
 import { extractParcel } from './parcel-extract.js'
 import { parseWoStatusReport } from './parse-report.js'
+import { applyOutcome } from './apply.js'
 import { decideMessage, type PipelineDeps } from './pipeline.js'
 import { routeEmail } from './route.js'
 import type { Candidate, InboundEmail, ModelDecision } from './types.js'
@@ -332,6 +333,43 @@ test('digest lists needs-review subjects', () => {
   assert.match(text, /needs review: 1/)
   assert.match(text, /Mystery leak/)
 })
+
+test('a manual review is not overwritten when the message is processed again', async () => {
+  const kept = await captureUpsert({ reviewed_at: '2026-12-24T00:00:00.000Z', disposition: 'unrelated' })
+  assert.equal(kept.disposition, undefined)
+  assert.equal(kept.needs_review, undefined)
+  assert.equal(kept.disposition_reason, undefined)
+  assert.equal(kept.classification, 'board_email')
+})
+
+test('an unreviewed message still takes the new disposition', async () => {
+  const written = await captureUpsert({ reviewed_at: null })
+  assert.equal(written.disposition, 'needs_review')
+  assert.equal(written.needs_review, true)
+})
+
+async function captureUpsert(existing: { reviewed_at: string | null; disposition?: string }) {
+  let written: Record<string, unknown> = {}
+  const chain = {
+    select() { return chain },
+    eq() { return chain },
+    maybeSingle: async () => ({ data: existing, error: null }),
+    upsert(row: Record<string, unknown>) {
+      written = row
+      return { select: () => ({ single: async () => ({ data: { id: 'email-1' }, error: null }) }) }
+    },
+  }
+  const db = { from: () => chain } as unknown as Parameters<typeof applyOutcome>[0]
+  await applyOutcome(db, email({ gmailMessageId: 'msg-reviewed', subject: 'Leak' }), {
+    ...emptyOutcome(),
+    gmailMessageId: 'msg-reviewed',
+    disposition: 'needs_review',
+    classification: 'board_email',
+    needsReview: true,
+    reason: 'cannot tell',
+  })
+  return written
+}
 
 function emptyOutcome() {
   return {

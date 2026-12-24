@@ -34,6 +34,15 @@ export async function applyOutcome(
 }
 
 async function upsertEmail(db: Db, email: InboundEmail, outcome: Outcome): Promise<string> {
+  const prior = await db
+    .from('email_message')
+    .select('reviewed_at')
+    .eq('gmail_message_id', email.gmailMessageId)
+    .maybeSingle()
+  const keepReview = !prior.error && Boolean(prior.data?.reviewed_at)
+  if (prior.error && !/reviewed_at/.test(prior.error.message)) throw new Error(prior.error.message)
+  if (keepReview) console.log(`skip manual review for ${email.gmailMessageId}`)
+
   const row: Record<string, unknown> = {
     gmail_message_id: email.gmailMessageId,
     gmail_thread_id: email.threadId,
@@ -59,6 +68,11 @@ async function upsertEmail(db: Db, email: InboundEmail, outcome: Outcome): Promi
     disposition: outcome.disposition,
     disposition_reason: outcome.reason,
     needs_review: outcome.needsReview,
+  }
+  if (keepReview) {
+    delete row.disposition
+    delete row.disposition_reason
+    delete row.needs_review
   }
   let res = await db.from('email_message').upsert(row, { onConflict: 'gmail_message_id' }).select('id').single()
   if (res.error && /disposition|needs_review/.test(res.error.message)) {
