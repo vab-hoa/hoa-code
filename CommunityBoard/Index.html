@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Board</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #1a3a52 0%, #2d5f3f 100%);
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+      border-radius: 8px 8px 0 0;
+      border-bottom: 4px solid #2d7d3a;
+    }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    .header .subtitle { font-size: 14px; opacity: 0.95; margin-bottom: 15px; }
+    .policy {
+      font-size: 12px;
+      opacity: 0.9;
+      line-height: 1.5;
+      max-width: 700px;
+      margin: 15px auto 0;
+      text-align: left;
+    }
+    .policy p { margin: 5px 0; }
+    .policy strong { font-weight: bold; }
+    .controls-container {
+      background: white;
+      padding: 20px;
+      border-radius: 0 0 8px 8px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .control-group { display: flex; flex-direction: column; }
+    .control-group label {
+      font-weight: bold;
+      font-size: 12px;
+      color: #1a3a52;
+      margin-bottom: 4px;
+    }
+    .control-group select,
+    .control-group input {
+      padding: 6px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: Arial, sans-serif;
+    }
+    .control-group select:focus,
+    .control-group input:focus {
+      outline: none;
+      border-color: #2d5f3f;
+      box-shadow: 0 0 0 2px rgba(45,95,63,0.1);
+    }
+    .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-buttons button {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #postBtn { background-color: #2d7d3a; color: white; flex: 1; }
+    #postBtn:hover { background-color: #1a4d22; }
+    .reset-btn { background-color: #ddd; color: #333; }
+    .reset-btn:hover { background-color: #bbb; }
+    .admin-btn { background-color: #1a3a52; color: white; }
+    .admin-panel {
+      display: none;
+      background: white;
+      padding: 12px 20px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .admin-panel.is-open { display: flex; }
+    .admin-panel input {
+      padding: 6px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      min-width: 220px;
+    }
+    .admin-panel button {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #1a3a52;
+      color: white;
+    }
+    .admin-panel .hint { font-size: 12px; color: #666; }
+    .posts-grid { display: grid; gap: 15px; }
+    .post-card {
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      padding: 18px;
+      border-left: 4px solid #2d7d3a;
+    }
+    .post-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .post-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #1a3a52;
+      max-width: 70%;
+    }
+    .post-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .post-badge {
+      display: inline-block;
+      background-color: #e8f4f8;
+      color: #0c5460;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .post-details {
+      font-size: 13px;
+      color: #333;
+      line-height: 1.5;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .post-vendor {
+      background-color: #fff8e1;
+      padding: 6px;
+      border-radius: 3px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      border-left: 2px solid #ffc107;
+    }
+    .post-vendor-label { font-weight: bold; color: #856404; }
+    .post-contact {
+      font-size: 12px;
+      color: #1a3a52;
+      background-color: #f0f2f5;
+      padding: 6px;
+      border-radius: 3px;
+      margin-bottom: 8px;
+    }
+    .post-contact-label { font-weight: bold; }
+    .post-street { font-size: 12px; color: #1a3a52; margin-bottom: 8px; }
+    .post-street-label { font-weight: bold; }
+    .post-author { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .post-author-label { font-weight: bold; }
+    .post-timestamp { font-size: 11px; color: #999; }
+    .post-action {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #eee;
+    }
+    .post-action a { color: #2d7d3a; text-decoration: none; font-weight: bold; font-size: 12px; }
+    .post-action a:hover { text-decoration: underline; }
+    .manage-row { margin-top: 10px; display: flex; gap: 8px; }
+    .manage-row button {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      background: white;
+    }
+    .edit-btn { border: 1px solid #2d7d3a; color: #2d7d3a; }
+    .delete-btn { border: 1px solid #a33; color: #a33; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #666; }
+    .empty-state p { font-size: 14px; margin: 10px 0; }
+    .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; }
+    .post-count {
+      padding: 12px 20px;
+      background: #f0f2f5;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #1a3a52;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    .field { margin-bottom: 15px; }
+    .field label { display: block; font-weight: bold; color: #1a3a52; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: Arial, sans-serif;
+    }
+    .hint { font-size: 12px; color: #666; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Community Board</h1>
+      <div class="subtitle">Neighbor-to-neighbor. Not official HOA business.</div>
+      <div class="policy">
+        <p><strong>What is this?</strong> A place for vendors you like, help requests, items for sale or giveaway, and neighborhood tips.</p>
+        <p><strong>How it works:</strong> Posts show up right away. Use your <strong>street Google Group</strong> to discuss a post with neighbors.</p>
+        <p><strong>Important:</strong> The board may hide posts that do not fit. No medical details, please.</p>
+      </div>
+    </div>
+
+    <div class="controls-container">
+      <div class="control-group">
+        <label>Category</label>
+        <select id="categoryFilter" onchange="filterPosts()">
+          <option value="">All categories</option>
+          <option value="Vendor recommendation">Vendor recommendation</option>
+          <option value="Help needed">Help needed</option>
+          <option value="For sale or giveaway">For sale or giveaway</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Street</label>
+        <select id="streetFilter" onchange="filterPosts()">
+          <option value="">All streets</option>
+          <option>Boulder Circle</option>
+          <option>Boulder Point</option>
+          <option>Broadlands Lane</option>
+          <option>Plaster Point</option>
+          <option>Rock Point</option>
+          <option>Stone Circle</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Search</label>
+        <input type="text" id="searchBox" placeholder="Search posts..." onkeyup="filterPosts()">
+      </div>
+      <div class="control-group action-buttons">
+        <button type="button" id="postBtn" onclick="showPostModal()">Post Something</button>
+        <button type="button" class="reset-btn" onclick="resetFilters()">Reset</button>
+        <button type="button" class="admin-btn" id="adminBtn" onclick="toggleAdminPanel()">Admin</button>
+      </div>
+    </div>
+
+    <div id="adminPanel" class="admin-panel">
+      <input type="password" id="adminKeyInput" placeholder="Admin passphrase" autocomplete="off">
+      <button type="button" onclick="saveAdminKey()">Unlock</button>
+      <button type="button" onclick="clearAdminKey()">Lock</button>
+      <span class="hint">Checked when you edit or delete a post. Stays on for this tab only.</span>
+    </div>
+
+    <div id="postsContainer">
+      <div class="loading">Loading posts...</div>
+    </div>
+  </div>
+
+  <div id="postModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; overflow:auto; padding:20px;">
+    <div style="max-width:600px; margin:50px auto; background:white; padding:30px; border-radius:8px;">
+      <h2 id="postModalTitle" style="color:#1a3a52;">Post to Community Board</h2>
+      <button type="button" onclick="closePostModal()" style="float:right; background:#999; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer;">Close</button>
+      <div style="clear:both;"></div>
+      <form id="postForm" onsubmit="handlePostSubmit(event)" style="margin-top:20px;">
+        <div class="field">
+          <label>Display Name:</label>
+          <input type="text" id="postName" placeholder="Jane S." required>
+        </div>
+        <div class="field">
+          <label>Street:</label>
+          <select id="postStreet" required>
+            <option selected>All streets</option>
+            <option>Boulder Circle</option>
+            <option>Boulder Point</option>
+            <option>Broadlands Lane</option>
+            <option>Plaster Point</option>
+            <option>Rock Point</option>
+            <option>Stone Circle</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Address:</label>
+          <input type="text" id="postAddress" placeholder="123 Boulder Circle" required>
+          <div id="addressHint" class="hint" style="display:none;">Leave blank to keep the address already on file. It is not shown on the board.</div>
+        </div>
+        <div class="field">
+          <label>Category:</label>
+          <select id="postCategory" required>
+            <option>Vendor recommendation</option>
+            <option>Help needed</option>
+            <option>For sale or giveaway</option>
+            <option>General</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Title:</label>
+          <input type="text" id="postTitle" placeholder="What is this about?" required>
+        </div>
+        <div class="field">
+          <label>Details:</label>
+          <textarea id="postDetails" rows="6" required></textarea>
+        </div>
+        <button type="submit" id="postSubmitBtn" style="background:#2d7d3a; color:white; padding:12px 20px; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Post to Board</button>
+      </form>
+    </div>
+  </div>
+
+  <script id="cb-posts" type="application/json">__CB_POSTS__</script>
+  <script>
+    var TOKEN_KEY = "vabCommunityBoard.tokens";
+    var ADMIN_KEY = "vabCommunityBoard.adminKey";
+    var allPosts = JSON.parse(document.getElementById("cb-posts").textContent);
+    var editingId = "";
+
+    function loadTokenMap() {
+      try {
+        return JSON.parse(localStorage.getItem(TOKEN_KEY) || "{}");
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function saveToken(postId, token) {
+      var map = loadTokenMap();
+      map[postId] = token;
+      localStorage.setItem(TOKEN_KEY, JSON.stringify(map));
+    }
+
+    function dropToken(postId) {
+      var map = loadTokenMap();
+      delete map[postId];
+      localStorage.setItem(TOKEN_KEY, JSON.stringify(map));
+    }
+
+    function adminKey() {
+      try {
+        return sessionStorage.getItem(ADMIN_KEY) || "";
+      } catch (err) {
+        return "";
+      }
+    }
+
+    function canManage(post) {
+      if (!post || !post.postId) return false;
+      if (adminKey()) return true;
+      return !!loadTokenMap()[post.postId];
+    }
+
+    function credentialFor(postId) {
+      return {
+        postId: postId,
+        token: loadTokenMap()[postId] || "",
+        adminKey: adminKey()
+      };
+    }
+
+    function findPost(postId) {
+      for (var i = 0; i < allPosts.length; i++) {
+        if (allPosts[i].postId === postId) return allPosts[i];
+      }
+      return null;
+    }
+
+    function loadPosts() {
+      google.script.run
+        .withSuccessHandler(function(posts) {
+          allPosts = posts || [];
+          displayPosts(allPosts);
+        })
+        .withFailureHandler(function() {
+          document.getElementById("postsContainer").innerHTML = '<div class="empty-state"><p>Error loading posts.</p></div>';
+        })
+        .getPublishedPosts();
+    }
+
+    function displayPosts(posts) {
+      var container = document.getElementById("postsContainer");
+      if (!posts || posts.length === 0) {
+        container.innerHTML = '<div class="empty-state"><p>No posts yet. Be the first!</p></div>';
+        return;
+      }
+
+      var html = '<div class="post-count">Showing ' + posts.length + " post" + (posts.length === 1 ? "" : "s") + "</div>";
+      html += '<div class="posts-grid">';
+      posts.forEach(function(post) {
+        var timestamp = post.timestamp ? new Date(post.timestamp).toLocaleDateString() : "Unknown date";
+        html += '<div class="post-card">';
+        html += '<div class="post-header"><div class="post-title">' + escapeHtml(post.title) + "</div></div>";
+        html += '<div class="post-meta"><span class="post-badge">' + escapeHtml(post.category) + "</span></div>";
+        html += '<div class="post-author"><span class="post-author-label">Posted by:</span> ' + escapeHtml(post.displayName) + "</div>";
+        html += '<div class="post-street"><span class="post-street-label">Street:</span> ' + escapeHtml(post.street) + "</div>";
+        if (post.vendorName) {
+          html += '<div class="post-vendor"><span class="post-vendor-label">Vendor:</span> ' + escapeHtml(post.vendorName) + "</div>";
+        }
+        html += '<div class="post-details">' + escapeHtml(post.details) + "</div>";
+        if (post.publishableContact) {
+          html += '<div class="post-contact"><span class="post-contact-label">Contact:</span> ' + escapeHtml(post.publishableContact) + "</div>";
+        }
+        html += '<div class="post-timestamp">Posted ' + timestamp + "</div>";
+        if (post.streetGroupUrl) {
+          var groupLabel = post.street === "All streets" ? "Residents list" : escapeHtml(post.street) + " group";
+          html += '<div class="post-action"><a href="' + post.streetGroupUrl + '" target="_blank">Discuss on ' + groupLabel + "</a></div>";
+        }
+        if (canManage(post)) {
+          html += '<div class="manage-row">';
+          html += '<button type="button" class="edit-btn" data-action="edit" data-post-id="' + escapeHtml(post.postId) + '">Edit</button>';
+          html += '<button type="button" class="delete-btn" data-action="delete" data-post-id="' + escapeHtml(post.postId) + '">Delete</button>';
+          html += "</div>";
+        }
+        html += "</div>";
+      });
+      html += "</div>";
+      container.innerHTML = html;
+    }
+
+    function filterPosts() {
+      var category = document.getElementById("categoryFilter").value.toLowerCase();
+      var street = document.getElementById("streetFilter").value.toLowerCase();
+      var search = document.getElementById("searchBox").value.toLowerCase();
+      var filtered = allPosts.filter(function(post) {
+        var matchCategory = !category || String(post.category || "").toLowerCase().indexOf(category) !== -1;
+        var matchStreet = !street || String(post.street || "").toLowerCase().indexOf(street) !== -1;
+        var matchSearch = !search ||
+          String(post.title || "").toLowerCase().indexOf(search) !== -1 ||
+          String(post.details || "").toLowerCase().indexOf(search) !== -1 ||
+          (post.vendorName && String(post.vendorName).toLowerCase().indexOf(search) !== -1);
+        return matchCategory && matchStreet && matchSearch;
+      });
+      displayPosts(filtered);
+    }
+
+    function resetFilters() {
+      document.getElementById("categoryFilter").value = "";
+      document.getElementById("streetFilter").value = "";
+      document.getElementById("searchBox").value = "";
+      displayPosts(allPosts);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return "";
+      var div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function setFormMode(isEdit) {
+      document.getElementById("postModalTitle").textContent = isEdit ? "Edit post" : "Post to Community Board";
+      document.getElementById("postSubmitBtn").textContent = isEdit ? "Save" : "Post to Board";
+      document.getElementById("postAddress").required = !isEdit;
+      document.getElementById("addressHint").style.display = isEdit ? "block" : "none";
+    }
+
+    function showPostModal() {
+      editingId = "";
+      setFormMode(false);
+      document.getElementById("postName").value = "";
+      document.getElementById("postStreet").value = "All streets";
+      document.getElementById("postAddress").value = "";
+      document.getElementById("postCategory").value = "Vendor recommendation";
+      document.getElementById("postTitle").value = "";
+      document.getElementById("postDetails").value = "";
+      document.getElementById("postSubmitBtn").disabled = false;
+      document.getElementById("postModal").style.display = "block";
+    }
+
+    function closePostModal() {
+      document.getElementById("postModal").style.display = "none";
+      editingId = "";
+    }
+
+    function startEdit(postId) {
+      var post = findPost(postId);
+      if (!post) return;
+      editingId = postId;
+      setFormMode(true);
+      document.getElementById("postName").value = post.displayName || "";
+      document.getElementById("postStreet").value = post.street || "All streets";
+      document.getElementById("postAddress").value = "";
+      document.getElementById("postCategory").value = post.category || "General";
+      document.getElementById("postTitle").value = post.title || "";
+      document.getElementById("postDetails").value = post.details || "";
+      document.getElementById("postSubmitBtn").disabled = false;
+      document.getElementById("postModal").style.display = "block";
+    }
+
+    function formPayload() {
+      return {
+        displayName: document.getElementById("postName").value,
+        street: document.getElementById("postStreet").value,
+        address: document.getElementById("postAddress").value,
+        category: document.getElementById("postCategory").value,
+        title: document.getElementById("postTitle").value,
+        details: document.getElementById("postDetails").value
+      };
+    }
+
+    function handlePostSubmit(event) {
+      event.preventDefault();
+      var button = document.getElementById("postSubmitBtn");
+      button.disabled = true;
+      var payload = formPayload();
+      if (editingId) {
+        var update = credentialFor(editingId);
+        update.displayName = payload.displayName;
+        update.street = payload.street;
+        update.address = payload.address;
+        update.category = payload.category;
+        update.title = payload.title;
+        update.details = payload.details;
+        google.script.run
+          .withSuccessHandler(function() {
+            button.disabled = false;
+            closePostModal();
+            loadPosts();
+          })
+          .withFailureHandler(function(err) {
+            button.disabled = false;
+            alert("Could not save the post: " + err);
+          })
+          .updatePost(update);
+        return;
+      }
+
+      payload.timestamp = new Date().toLocaleString("en-US", { timeZone: "America/Denver" });
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          var note = "Post published. It is now live on the Community Board.";
+          if (result && result.postId && result.manageToken) {
+            try {
+              saveToken(result.postId, result.manageToken);
+              note += " This browser can edit or delete this post later.";
+            } catch (err) {
+              note += " This browser could not store the edit key. Save this key: " + result.manageToken;
+            }
+          }
+          alert(note);
+          closePostModal();
+          document.getElementById("postName").value = "";
+          document.getElementById("postAddress").value = "";
+          document.getElementById("postTitle").value = "";
+          document.getElementById("postDetails").value = "";
+          loadPosts();
+        })
+        .withFailureHandler(function(err) {
+          button.disabled = false;
+          alert("Error submitting post: " + err);
+        })
+        .submitPost(payload);
+    }
+
+    function deletePostCard(postId) {
+      if (!window.confirm("Delete this post? It will leave the board. The sheet keeps a copy.")) return;
+      google.script.run
+        .withSuccessHandler(function() {
+          dropToken(postId);
+          loadPosts();
+        })
+        .withFailureHandler(function(err) {
+          alert("Could not delete the post: " + err);
+        })
+        .deletePost(credentialFor(postId));
+    }
+
+    function refreshAdminButton() {
+      document.getElementById("adminBtn").textContent = adminKey() ? "Admin on" : "Admin";
+    }
+
+    function toggleAdminPanel() {
+      document.getElementById("adminPanel").classList.toggle("is-open");
+    }
+
+    function saveAdminKey() {
+      var value = document.getElementById("adminKeyInput").value;
+      document.getElementById("adminKeyInput").value = "";
+      if (!value) return;
+      sessionStorage.setItem(ADMIN_KEY, value);
+      document.getElementById("adminPanel").classList.remove("is-open");
+      refreshAdminButton();
+      filterPosts();
+    }
+
+    function clearAdminKey() {
+      sessionStorage.removeItem(ADMIN_KEY);
+      document.getElementById("adminKeyInput").value = "";
+      refreshAdminButton();
+      filterPosts();
+    }
+
+    document.getElementById("postsContainer").addEventListener("click", function(event) {
+      var button = event.target.closest("[data-action]");
+      if (!button) return;
+      var postId = button.getAttribute("data-post-id");
+      if (button.getAttribute("data-action") === "edit") startEdit(postId);
+      if (button.getAttribute("data-action") === "delete") deletePostCard(postId);
+    });
+
+    refreshAdminButton();
+    displayPosts(allPosts);
+  </script>
+</body>
+</html>

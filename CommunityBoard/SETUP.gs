@@ -59,6 +59,9 @@ function setupSheet() {
       'Email-to-street-group',
       'Approved',
       'Hidden reason',
+      'Post ID',
+      'Manage token',
+      'Updated at',
     ]);
 
     // Create Config tab

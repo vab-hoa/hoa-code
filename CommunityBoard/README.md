@@ -7,7 +7,8 @@ A neighbor-to-neighbor bulletin web app built with Google Apps Script. Homeowner
 - **Two-page web app** (single Apps Script deployment):
   - **Browse page**: Read-only, public list of approved posts with filters (category, street, search)
   - **Post page**: Submit form for new posts with required fields and validation
-- **Sheet-based moderation**: Posts are stored in a Google Sheet; Dee moderates by toggling an `Approved` column (no special admin interface needed)
+- **Sheet-backed posts**: New posts are stored in a Google Sheet and publish immediately (`Approved=TRUE`)
+- **Edit and delete**: The browser that created a post can edit or delete it later. An admin passphrase can edit or delete any post, including older ones. Delete hides the row (`Approved=FALSE`); it does not remove the row
 - **Street Group links**: Each post includes a link to the street's Google Group for discussion
 - **No personal info leaked**: Unit addresses and email addresses are never shown on the public board
 - **Notification**: Admin receives email notification when a new post is submitted (pending approval)
@@ -101,14 +102,17 @@ The deployment URL lands on the Browse page by default. Clicking "Post Something
 
 ## Moderation Workflow
 
-1. User submits a post via the web app
-2. Admin receives email notification
-3. Dee opens the Google Sheet → `Form Responses` tab
-4. Finds the pending post (Approved column is blank)
-5. Sets `Approved` to `TRUE` to publish, or `FALSE` to hide
-6. Post appears (or disappears) on the public Browse page on next refresh
+1. A neighbor submits a post. It is published immediately and `admin@villasboulders.org` gets an email.
+2. The same browser stores a private manage token for that post and shows Edit and Delete on the card.
+3. Edit changes the public text and stays published. A blank address on edit keeps the address already in the sheet. Admin is emailed.
+4. Delete sets `Approved` to `FALSE` and writes a hidden reason (`Deleted by author` or `Deleted by admin`). The post leaves the board. The row stays in the sheet. Admin is emailed.
+5. Dee can still hide any row by setting `Approved` to `FALSE` in the sheet, or remove a row by hand.
 
-No code changes needed — the web app reads the Sheet each time someone loads the Browse page.
+The admin passphrase is checked on edit and delete. Set it in Apps Script project settings as script property `COMMUNITY_BOARD_ADMIN_KEY`. If that property is empty, the server reads `Config!E2` when `Config!E1` is `COMMUNITY_BOARD_ADMIN_KEY`. The passphrase is not in git and is not sent to the public post list.
+
+Posts created before edit/delete have a Post ID and no manage token. Only the admin passphrase can change those. `addManageColumns()` in `Code.gs` fills missing Post IDs. It is safe to run again.
+
+The page reads the sheet on each load. Address, manage token, and hidden reason are not included in the public post data.
 
 ## IDs and URLs
 
@@ -133,8 +137,9 @@ Consistent with other HOA forms:
 
 - No photo upload (can add later)
 - No automated email to street Groups after approval (manual feature; can add via `onEdit` trigger if needed)
-- Moderation is manual in the Sheet (no admin web UI)
-- Posts can be deleted by the IT Officer by removing rows, or hidden by setting Approved = FALSE
+- Author edit and delete work in the browser that created the post. There is no Google sign-in
+- Admin edit and delete need the passphrase (script property or Config!E2)
+- Hiding a post keeps the sheet row. Removing a row is still a manual sheet edit
 
 ## Testing
 
