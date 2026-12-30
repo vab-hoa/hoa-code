@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 const ACTIONS = ['update', 'unrelated', 'new_request'] as const
 type Action = (typeof ACTIONS)[number]
 
-const CATEGORIES = ['work_order', 'arc_request', 'violation', 'other']
+const CATEGORIES = ['work_order', 'arc_request', 'other']
 const PRIORITIES = ['urgent', 'high', 'normal', 'low']
 const CLOSED = ['closed', 'completed', 'cancelled']
 

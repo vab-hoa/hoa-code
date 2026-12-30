@@ -401,7 +401,7 @@ function ReviewPanel({
           <select id="review-category" value={category} onChange={e => setCategory(e.target.value)} className="px-2 py-1 border border-gray-300 rounded text-sm text-gray-900">
             <option value="work_order">Work order</option>
             <option value="arc_request">ARC request</option>
-            <option value="violation">Violation</option>
+
             <option value="other">Other</option>
           </select>
           <label htmlFor="review-parcel" className="text-xs text-gray-700">Parcel</label>

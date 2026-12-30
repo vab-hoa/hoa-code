@@ -15,7 +15,6 @@ export function isTerminalStatus(item: { category: string; status: string }): bo
 
 export const WORK_ITEM_TYPES = [
   { key: 'arc_request', label: 'ARC Requests', categories: ['arc_request'] },
-  { key: 'violation', label: 'Violations', categories: ['violation'] },
   {
     key: 'work_order',
     label: 'Work Orders',

@@ -21,7 +21,7 @@ interface SortableAgingItem extends AgingWorkItem {
 
 export function AgingAlerts({ items }: AgingAlertsProps) {
   const [visibleTypes, setVisibleTypes] = useState<Set<string>>(
-    new Set(['arc_request', 'work_order', 'violation'])
+    new Set(['arc_request', 'work_order'])
   )
 
   if (items.length === 0) {

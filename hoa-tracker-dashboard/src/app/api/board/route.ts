@@ -4,6 +4,22 @@ import { requireBoard } from '@/lib/require-board'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+function withoutViolations<T extends { category?: string | null }>(rows: T[] | null): T[] {
+  return (rows || []).filter(row => row.category !== 'violation')
+}
+
+function withoutViolationLinks<T extends { work_items?: { category?: string | null } | null }>(rows: T[] | null): T[] {
+  return (rows || []).filter(row => row.work_items?.category !== 'violation')
+}
+
+async function isViolation(
+  supabase: { from: (table: string) => any },
+  id: string
+): Promise<boolean> {
+  const { data } = await supabase.from('work_items').select('category').eq('id', id).maybeSingle()
+  return data?.category === 'violation'
+}
+
 export async function GET(request: NextRequest) {
   const access = await requireBoard()
   if (!access.ok) return access.response
@@ -20,12 +36,12 @@ export async function GET(request: NextRequest) {
     if (q === 'aging') {
       const { data, error } = await supabase.from('v_aging_work_items').select('*').order('days_open', { ascending: false })
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-      return NextResponse.json(data || [])
+      return NextResponse.json(withoutViolations(data))
     }
     if (q === 'open') {
       const { data, error } = await supabase.from('v_open_work_items').select('*').order('priority', { ascending: false })
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-      return NextResponse.json(data || [])
+      return NextResponse.json(withoutViolations(data))
     }
     if (q === 'recent-correspondence') {
       const limit = Number(params.get('limit') || 10)
@@ -33,16 +49,17 @@ export async function GET(request: NextRequest) {
         .from('correspondence_entries')
         .select('*, work_items (title, category, status)')
         .order('entry_date', { ascending: false })
-        .limit(limit)
+        .limit(Math.max(limit, 40))
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-      return NextResponse.json(data || [])
+      return NextResponse.json(withoutViolationLinks(data).slice(0, limit))
     }
     if (q === 'work-item') {
       const { data, error } = await supabase.from('work_items').select('*, properties(*)').eq('id', params.get('id') || '').single()
-      if (error) return NextResponse.json({ error: error.message }, { status: 404 })
+      if (error || data?.category === 'violation') return NextResponse.json({ error: 'Not found' }, { status: 404 })
       return NextResponse.json(data)
     }
     if (q === 'correspondence') {
+      if (await isViolation(supabase, params.get('id') || '')) return NextResponse.json([])
       const { data, error } = await supabase
         .from('correspondence_entries')
         .select('*')
@@ -52,6 +69,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(data || [])
     }
     if (q === 'status-history') {
+      if (await isViolation(supabase, params.get('id') || '')) return NextResponse.json([])
       const { data, error } = await supabase
         .from('correspondence_entries')
         .select('*')
@@ -62,6 +80,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(data || [])
     }
     if (q === 'emails') {
+      if (await isViolation(supabase, params.get('id') || '')) return NextResponse.json([])
       const { data, error } = await supabase
         .from('issue_email_link')
         .select('*, email_message(*)')
@@ -71,6 +90,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(data || [])
     }
     if (q === 'documents') {
+      if (await isViolation(supabase, params.get('id') || '')) return NextResponse.json([])
       const { data, error } = await supabase
         .from('work_item_documents')
         .select('*')
@@ -80,6 +100,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(data || [])
     }
     if (q === 'notes') {
+      if (await isViolation(supabase, params.get('id') || '')) return NextResponse.json([])
       const { data, error } = await supabase
         .from('work_item_notes')
         .select('*')
@@ -94,6 +115,7 @@ export async function GET(request: NextRequest) {
         .select('*')
         .eq('property_id', params.get('id') || '')
         .is('excluded_at', null)
+        .neq('category', 'violation')
         .order('created_date', { ascending: false })
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json(data || [])
@@ -134,7 +156,7 @@ export async function GET(request: NextRequest) {
         .select('*, work_items(title, category, status)')
         .eq('email_message_id', params.get('id') || '')
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-      return NextResponse.json(data || [])
+      return NextResponse.json(withoutViolationLinks(data))
     }
     if (q === 'thread') {
       const { data, error } = await supabase
@@ -191,6 +213,7 @@ export async function GET(request: NextRequest) {
       let query = supabase
         .from('work_items')
         .select('id, title, category, status, property_id, properties(address, parcel_code)')
+        .neq('category', 'violation')
         .not('status', 'in', '("closed","completed","cancelled")')
         .order('status_changed_at', { ascending: false })
         .limit(20)

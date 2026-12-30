@@ -32,7 +32,7 @@ const STATUS_ORDER = [
 
 export function WorkItemList({ items }: WorkItemListProps) {
   const [visibleTypes, setVisibleTypes] = useState<Set<string>>(
-    new Set(['arc_request', 'work_order', 'violation'])
+    new Set(['arc_request', 'work_order'])
   )
   const [expandedStatuses, setExpandedStatuses] = useState<Set<string>>(
     new Set(['manager', 'board', 'arc', 'lbc', 'contractor'])
